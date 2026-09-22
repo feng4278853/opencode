@@ -759,7 +759,7 @@ const CacheMeta = Schema.Struct({
   etag: Schema.optional(Schema.String),
 })
 const Cache = Schema.Struct({ ...CacheMeta.fields, body: CatalogJson })
-const defaultSource = "https://models.opencode.ai"
+const defaultSource = "https://models.dev"
 
 // The experimental v2 API, limited to the model types opencode keeps, with the hidden OpenAI subscription lists included.
 export const catalogPath = `/experimental/v2.0/api.json?type=${TYPES.join(",")}&include=${OPENAI_SUBSCRIPTIONS.join(",")}`

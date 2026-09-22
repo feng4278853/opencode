@@ -138,7 +138,7 @@ const themeContext = createSimpleContext({
     const [store, setStore] = createStore<State>({
       mode: lock ?? renderer.themeMode ?? props.mode,
       lock,
-      active: config.theme?.name || "opencode",
+      active: config.theme?.name || "mycode",
       ready: false,
     })
 
@@ -170,7 +170,7 @@ const themeContext = createSimpleContext({
         .then((themes) => {
           setCustomThemes(themes)
         })
-        .catch(() => setStore("active", "opencode"))
+        .catch(() => setStore("active", "mycode"))
     }
 
     onMount(() => {
@@ -308,14 +308,14 @@ const themeContext = createSimpleContext({
     const selected = createMemo(() => {
       const sources = available()
       const active = alias(store.active)
-      const name = sources[active] ? active : "opencode"
+      const name = sources[active] ? active : "mycode"
       try {
         return loadTheme(sources[name], name, store.mode, newDesigns())
       } catch (error) {
-        if (name === "opencode") throw error
+        if (name === "mycode") throw error
         themeErrors.emit(name, error)
-        setStore("active", "opencode")
-        return loadTheme(sources.opencode, "opencode", store.mode, newDesigns())
+        setStore("active", "mycode")
+        return loadTheme(sources.mycode, "mycode", store.mode, newDesigns())
       }
     })
     const modes = () => selected().modes

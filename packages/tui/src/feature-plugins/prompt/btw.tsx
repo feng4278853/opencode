@@ -39,7 +39,7 @@ const instructions = [
 ].join(" ")
 
 export default Plugin.define({
-  id: "opencode.btw",
+  id: "mycode.btw",
   setup(context) {
     const [pending, setPending] = createSignal(0)
     const [unread, setUnread] = createStore<Record<string, boolean | undefined>>({})

@@ -29,7 +29,6 @@ import { OpenAIPersistentRemindersPlugin, OpenAIPlugin } from "./provider/openai
 import { OpenAIContextCapsPlugin } from "./provider/openai-context-caps.js"
 import { OpenRouterPlugin } from "./provider/openrouter.js"
 import { SnowflakeCortexPlugin } from "./provider/snowflake-cortex.js"
-import { OpencodePlugin } from "./provider/opencode.js"
 import { PoePlugin } from "./provider/poe.js"
 import { PortkeyPlugin } from "./provider/portkey.js"
 import { PromptCacheKeyPlugin } from "./provider/prompt-cache-key.js"
@@ -61,7 +60,6 @@ export const ProviderPlugins: PluginInternal.InternalPlugin[] = [
   NeonPlugin,
   NvidiaPlugin,
   OllamaPlugin,
-  OpencodePlugin,
   SnowflakeCortexPlugin,
   OpenAIPlugin,
   OpenAIPersistentRemindersPlugin,

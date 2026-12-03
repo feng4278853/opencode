@@ -10,7 +10,7 @@ v1（1.18.x 架构）的升级流程在 `../../opencode/docs/superpowers/update-
 |---|---|
 | 仓库 | `F:\Git\my-open-code\opencode-v2`，分支 `my-opencode-v2` |
 | remote | `origin` = feng4278853/opencode（fork）、`upstream` = anomalyco/opencode |
-| 基线 | **v2.4.1**（上游 tag `v2.4.1`，commit `6f051405`，于 2026-11-24 完成第六次 rebase 升级，354 个上游提交；此前 2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
+| 基线 | **v2.4.3**（上游 tag `v2.4.3`，commit `4e517ca4`，于 2026-12-02 完成第七次 rebase 升级，391 个上游提交；此前 2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
 | 私有化提交（22 个，见 `git log --oneline v2.3.2..HEAD`） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化 ⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复（v2.4.1 起该文件 mode 已修正为 100644）（app/custom-elements.d.ts 上游是 symlink，Windows checkout 成纯文本致 typecheck 崩，改为等价 reference 指令）⑱ 删除上游新增的依赖已删插件的测试×2（provider-opencode-artifacts/watches）。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
 | runtime | **bun 1.4.4**（v2.3.2 packageManager 锁定 bun@1.4.4；typecheck 用 `bun check --no-script -b`，勿降级） |
 
@@ -204,6 +204,13 @@ rtk git grep -nE "models\.opencode\.ai|console\.opencode\.ai" -- packages/core/s
 - 入口：`mycode-v2.bat`（勿直接跑 exe——模型禁拉、段错误重试、stderr 捕获都在 wrapper 里）
 - 点击弹窗聚焦依赖 `mycode://` 协议 + `~/.cache/mycode/notify/` 产物——首次弹窗自动生成/注册，无需配置
 - **共享目录说明**：v1（源码模式，DB=`mycode-local.db`）与 v2（exe，DB=`mycode.db`）共用 `~/.config|local|cache/mycode` 但数据库天然错开；**不要**让两边交换运行模式（v2 别用源码跑、v1 别编译成 latest channel），否则 DB 迁移可能互相污染
+
+## 2026-12-02 升级到 v2.4.3 的新增经验（第七轮，391 提交跨 minor）
+
+1. **model-resolver.ts 新增 isOpencodeHost()**：判断 baseURL 是否 opencode.ai 域以决定 gzip 压缩策略——**纯字符串判断，不发起请求**；用户 provider 指向其他域时返回 false 零影响。判定要点：新代码含官方域名 ≠ 回传路径，看它是否产生网络出口。
+2. **symlink 文件的 distinct types 冲突**：我方 100644 vs 上游 120000 会让 git 双写文件（`xxx~HEAD` 副本）。解法：`git rm xxx~HEAD && git add xxx` 保留我方 reference 指令版；**mode 会回落 120000**（Windows add 沿用 index 旧 mode），收尾后再跑一次 rm --cached + add 修正为 100644（第六轮的方法）。
+3. **中断的 rebase 会留下大批 untracked 残影**（上游树新文件）：下一轮 rebase 报 could not detach HEAD。清理：`git clean -fd -e .zcode`（排除 zcode 工作目录）。
+4. **每轮验证提醒**：run 的 --model 参数在 run 子命令后（`mycode run --model provider/model "..."`）；ECONNRESET 为线路抖动，重试即成功，与升级无关。
 
 ## 2026-11-24 升级到 v2.4.1 的新增经验（第六轮，354 提交跨 minor）
 

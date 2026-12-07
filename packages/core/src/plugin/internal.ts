@@ -123,7 +123,6 @@ import { McpCodeModeDefaultsPlugin } from "./mcp-codemode-defaults.js"
 import { ProviderPlugins } from "./provider.js"
 import { DynamicProviderPlugin } from "./provider/dynamic.js"
 import { WebSearchPlugins } from "./websearch/index.js"
-import { SkillPlugin } from "./skill.js"
 import { McpSkillPlugin } from "./mcp-skill.js"
 import { VcsHgPlugin } from "./vcs/hg.js"
 import { ToolInputRepairPlugin } from "./tool-input-repair.js"
@@ -223,7 +222,8 @@ const pre = [
   PlanPlugin.Plugin,
   CommandPlugin.Plugin,
   GoalPlugin.Plugin,
-  SkillPlugin.Plugin,
+  // privatized: SkillPlugin.Plugin stays unregistered. Its built-in OpenCode and Report skills tell the agent to
+  // fetch opencode.ai docs and to file issues on the upstream GitHub repo.
   VcsHgPlugin.Plugin,
   ModelsDevPlugin,
   ...ProviderPlugins,

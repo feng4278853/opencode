@@ -10,8 +10,8 @@ v1（1.18.x 架构）的升级流程在 `../../opencode/docs/superpowers/update-
 |---|---|
 | 仓库 | `F:\Git\my-open-code\opencode-v2`，分支 `my-opencode-v2` |
 | remote | `origin` = feng4278853/opencode（fork）、`upstream` = anomalyco/opencode |
-| 基线 | **v2.4.3**（上游 tag `v2.4.3`，commit `4e517ca4`，于 2026-12-02 完成第七次 rebase 升级，391 个上游提交；此前 2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
-| 私有化提交（22 个，见 `git log --oneline v2.3.2..HEAD`） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化 ⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复（v2.4.1 起该文件 mode 已修正为 100644）（app/custom-elements.d.ts 上游是 symlink，Windows checkout 成纯文本致 typecheck 崩，改为等价 reference 指令）⑱ 删除上游新增的依赖已删插件的测试×2（provider-opencode-artifacts/watches）。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
+| 基线 | **v2.4.5**（上游 tag `v2.4.5`，commit `891bb1ba`，于 2026-12-07 完成第八次 rebase 升级，436 个上游提交；此前 2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
+| 私有化提交（30 个，见 `git log --oneline v2.4.5..HEAD`） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化 ⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复（app/custom-elements.d.ts 原为 symlink，Windows checkout 成纯文本致 typecheck 崩，改为等价 reference 指令；上游已在 2026-11-27 的提交 c02e6ecc1a 里自己改成普通文件，这条私有化改动现在只比上游少一行 `export {}`，已属多余）⑱ 删除上游新增的依赖已删插件的测试×2（provider-opencode-artifacts/watches）。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
 | runtime | **bun 1.4.4**（v2.3.2 packageManager 锁定 bun@1.4.4；typecheck 用 `bun check --no-script -b`，勿降级） |
 
 ## ⚠️ 官方 v2 的版本渠道（2026-10-11 查证，升级前先复核）
@@ -194,7 +194,7 @@ Select-String -Path "packages\tui\src\attention.ts" -Pattern 'DEFAULT_TITLE = "m
 Select-String -Path "packages\tui\src\feature-plugins\sidebar\context.tsx" -Pattern "sparkColor"  # sparkline
 Select-String -Path "packages\tui\src\logo.ts" -Pattern "█▀▀█ █__█ █▀▀▀"              # MYC 像素字形
 # 网络白名单最终确认
-rtk git grep -nE "models\.opencode\.ai|console\.opencode\.ai" -- packages/core/src packages/cli/src  # 预期无匹配
+rtk git grep -nE "models\.opencode\.ai|https?://console\.opencode\.ai" -- packages/core/src packages/cli/src  # 预期无匹配（不带 https?:// 前缀会误中 console-access.ts 里的一行注释，那处只是改写旧凭证里的历史地址，没有凭证时不可达）
 ```
 
 ## 运行时配置（每台机器）
@@ -204,6 +204,22 @@ rtk git grep -nE "models\.opencode\.ai|console\.opencode\.ai" -- packages/core/s
 - 入口：`mycode-v2.bat`（勿直接跑 exe——模型禁拉、段错误重试、stderr 捕获都在 wrapper 里）
 - 点击弹窗聚焦依赖 `mycode://` 协议 + `~/.cache/mycode/notify/` 产物——首次弹窗自动生成/注册，无需配置
 - **共享目录说明**：v1（源码模式，DB=`mycode-local.db`）与 v2（exe，DB=`mycode.db`）共用 `~/.config|local|cache/mycode` 但数据库天然错开；**不要**让两边交换运行模式（v2 别用源码跑、v1 别编译成 latest channel），否则 DB 迁移可能互相污染
+
+## 2026-12-07 升级到 v2.4.5 的新增经验（第八轮，436 提交）
+
+1. **缺失对象改用"一次请求带一批对象"的方式下载，速度约为上一轮的 7 倍**：把缺失对象编号每 32 个放进一次请求，同时开 16 路并行，实测每秒 25–33 个（5318 个对象不到 4 分钟下完，git 复核剩余缺失数为 0）。上一轮逐个下载、32 路并行只有每秒 3.6 个；把并行数提高到 64 或 96 反而更慢（每秒 1.1 和 1.0 个）。原因是每下载一个对象，git 要连续启动多个进程，本机安全软件会拖慢每次进程启动，并行越多争抢越严重；批量方式把进程启动次数减少到原来的三十二分之一。做法：先列出缺失清单（`git rev-list --objects --missing=print <旧基线>..<新tag> | grep '^?' | cut -c2-`，每行一个编号），再执行：
+   ```bash
+   # 缺失清单每 32 个编号送进一次请求，16 路并行；关闭自动整理（不关闭时，本轮每批下载要等约 2 分钟）
+   tr '\n' '\0' < missing.txt | xargs -0 -P 16 -n 32 bash -c 'printf "%s\n" "$@" | git -c gc.auto=0 -c maintenance.auto=false -c fetch.negotiationAlgorithm=noop fetch upstream --no-tags --no-write-fetch-head --recurse-submodules=no --filter=blob:none --stdin' _
+   ```
+   如果不带这两个关闭参数、直接让 git 自动批量下载，日志里会出现 "Auto packing the repository"，数据包数量在 9、37、7 之间反复变化，每批要等约 2 分钟，推测是每次下载结束都触发了重新打包；关闭后速度恢复正常。下载完成后仓库里会留下近千个小数据包，执行一次 `git gc`（本轮实测 15–23 秒）把它们合并。
+2. **线路每轮都要实测，不要沿用上一轮的结论**：本轮官方地址（经本机代理 127.0.0.1:31181）比镜像站 ghproxy.icu 快一倍（逐个下载每秒 3.6 个对 1.8 个），与第四轮的结论相反。另外，按需下载固定使用 `upstream` 这个远端名称，`-c promisor.remote=mxw` 不起作用；要走镜像站，在命令里加 `-c remote.upstream.url=<镜像地址>` 临时改写，只对这一条命令生效。
+3. **统计命令必须带 `--missing=print`**：`git rev-list --objects <范围>` 不带这个参数时，git 会自动开始按需批量下载，并且每批下载后触发仓库整理，表现像卡死。要确认某个版本的代码树是否完整，用 `git rev-list --objects --missing=print --max-count=1 <tag>`，结果为 0 表示检出这个版本不会触发下载。比较文件清单的 `git diff --name-only` 要加 `--no-renames`，否则改名检测会逐个读取文件内容。
+4. **实际冲突比预估少**：上游改动与私有化改动重叠 16 个文件，真正冲突的只有 2 个提交、5 个文件。`provider.ts` 的冲突是相邻行冲突：上游在原来 OpenRouterPlugin 导入的位置放了 OpencodePlugin 的导入，而上游已经在别处按字母序放了一份 OpenRouterPlugin 导入，所以整段删除冲突块即可。处理完冲突后，用脚本逐文件比较升级前后的私有化改动内容（忽略行号）：72 个文件里 69 个完全一致，其余 3 个（`bunfig.toml`、云服务插件文件及其测试）的差异都有明确原因。这个比对步骤建议每轮保留。
+5. **`custom-elements.d.ts` 不再冲突**：上游在提交 c02e6ecc1a（2026-11-27，"fix a batch of Windows tooling and test harness issues"）里自己把这个符号链接改成了普通文件，内容是 reference 指令加一行 `export {}`。我们的私有化版本现在只比上游少一行 `export {}`，这条私有化改动已经没有存在的必要。
+6. **内置技能会指向官方服务器（更正第三轮的判断）**：`packages/core/src/plugin/skill.ts` 无条件注册两个内置技能。"OpenCode" 技能的说明是"凡关于 OpenCode 自身的问题都用它"，内容要求 agent 在回答之前先访问 `https://opencode.ai/docs/`；"Report" 技能的内容是先读官网文档，再用 `gh` 命令在上游公开仓库 anomalyco/opencode 里查找并发布问题，同时附带版本、系统、插件列表和日志目录。这两条路径从第一版私有化起就存在，不是本轮新增的。核对技能类引用时要看它是否被 `skill.ts` 这类代码注册，不能只看到它是文档就判定不可达。
+7. **官方域名引用的前后对比方法**：分别在旧 tag 和新 tag 上执行 `git grep -n -F "opencode.ai" <tag> -- <运行时目录>`，去掉行号后比较两个集合。本轮运行时目录下的引用从 89 处变为 91 处，差异全部来自上游调整写法（第三方平台的归因请求头合并进了 `attribution.ts`，推理接口定义文件重新排版），没有新增联网路径。上游还删除了推送中转地址（`push/list.ts` 里的 `notify.dev.opencode.ai` 和一个 workers.dev 地址）。另外把运行时目录里出现的全部主机名做成两个集合对比，本轮只新增了 Google AI 套餐的 OAuth 地址（不配置这个提供方就不会访问）和 standardschema.dev 文档链接。
+8. **代码规范检查的警告**：本轮 `bun run check` 结果是 403 条警告、0 条错误，403 条全部在上游自己的文件里（网页界面、浏览器插件等目录），没有一条在私有化改动的文件里。判断时以汇总行为准（`Found N warnings and M errors`），不要只凭输出里出现 `error` 字样下结论。
 
 ## 2026-12-02 升级到 v2.4.3 的新增经验（第七轮，391 提交跨 minor）
 
@@ -235,6 +251,7 @@ rtk git grep -nE "models\.opencode\.ai|console\.opencode\.ai" -- packages/core/s
 
 1. **上游新增 usage-limits/console-access（新的官方域消费方）**：v2.2.5 引入 `core/src/usage-limits.ts` + `console-access.ts`（`defaultServer = "https://opencode.ai/console"`，查 Console 工作区用量），TUI 侧栏/dialog-model 都接了。**判定不可达，无需摘除**：`UsageLimits.get` 先查 `integrations.connection.active("opencode")`，无 opencode 云凭证直接 `return undefined`；而凭证的**唯一来源**（云登录方法注册）在 `plugin/provider/opencode.ts`——该文件私有化时已删。后续升级遇到"新消费方 + 老凭证源"模式，用同一招判定：**追凭证链是否断供**，而不是删新消费方。
 2. **上游新增官方域均为字符串字面量**：`"$schema": "https://opencode.ai/config.json"`（JSON Schema `$id` 标识符）、theme tool 文档链接、`plugin/skill/opencode.md` 文档——无运行时可达路径，保留即可。
+   **更正（2026-12-07）**：上面关于 `plugin/skill/opencode.md` 的判断有误。`plugin/skill.ts` 把这份文档注册成了内置技能，agent 在回答 OpenCode 用法或配置问题时会按它的要求访问 opencode.ai，属于可触发的路径。详见第八轮经验第 6 条。
 3. **`.zcode/` 工作目录会混入 git**：zcode 桌面把 plan 文件写进仓库 `.zcode/plans/`，曾意外被 staged 进 rebase 提交。已在 .gitignore 加 `/.zcode/`；rebase 时若 status 出现 `A .zcode/...` 先 `git restore --staged`。
 4. **EDR 运行期网络挂起（偶发）**：wrapper 启动 run 后卡在模型请求发出（stderr 停在 `> build · glm-x`），进程**无任何 ESTABLISHED 连接**且 CPU 空转，十几分钟不超时。前台裸跑 exe 立即成功。判定：启动期段错误的姊妹形态（hook 挂住网络调用而非崩溃），裸跑复现正常即可放行，无需回滚升级。
 5. **bun.lock 冲突处理照旧**：两处冲突均 `git checkout --ours bun.lock`（rebase 中 ours=上游）取 v2.2.5 版，rebase 完成后它自然与上游零 diff，`bun install --frozen-lockfile` 一次通过（88 包，无空壳目录）。

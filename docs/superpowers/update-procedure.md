@@ -11,7 +11,7 @@ v1（1.18.x 架构）的升级流程在 `../../opencode/docs/superpowers/update-
 | 仓库 | `F:\Git\my-open-code\opencode-v2`，分支 `my-opencode-v2` |
 | remote | `origin` = feng4278853/opencode（fork）、`upstream` = anomalyco/opencode |
 | 基线 | **v2.4.5**（上游 tag `v2.4.5`，commit `891bb1ba`，于 2026-12-07 完成第八次 rebase 升级，436 个上游提交；此前 2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
-| 私有化提交（33 个，见 `git log --oneline v2.4.5..HEAD`） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化 ⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复（app/custom-elements.d.ts 原为 symlink，Windows checkout 成纯文本致 typecheck 崩，改为等价 reference 指令；上游在 2026-11-27 的提交 c02e6ecc1a 里自己改成了普通文件，这条私有化改动已在 2026-12-07 删除、改用上游文件，见 ⑳）⑱ 删除上游新增的依赖已删插件的测试×2（provider-opencode-artifacts/watches）⑲ 取消注册内置的 OpenCode 和 Report 技能（它们会让 agent 访问 opencode.ai 文档、向上游仓库发问题）⑳ 删除已被上游修复取代的 custom-elements.d.ts 私有化改动。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
+| 私有化提交（34 个，见 `git log --oneline v2.4.5..HEAD`） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化 ⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复（app/custom-elements.d.ts 原为 symlink，Windows checkout 成纯文本致 typecheck 崩，改为等价 reference 指令；上游在 2026-11-27 的提交 c02e6ecc1a 里自己改成了普通文件，这条私有化改动已在 2026-12-07 删除、改用上游文件，见 ⑳）⑱ 删除上游新增的依赖已删插件的测试×2（provider-opencode-artifacts/watches）⑲ 取消注册内置的 OpenCode 和 Report 技能（它们会让 agent 访问 opencode.ai 文档、向上游仓库发问题）⑳ 删除已被上游修复取代的 custom-elements.d.ts 私有化改动。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
 | runtime | **bun 1.4.4**（v2.3.2 packageManager 锁定 bun@1.4.4；typecheck 用 `bun check --no-script -b`，勿降级） |
 
 ## ⚠️ 官方 v2 的版本渠道（2026-10-11 查证，升级前先复核）
@@ -225,6 +225,11 @@ rtk git grep -nE "models\.opencode\.ai|https?://console\.opencode\.ai" -- packag
 6. **内置技能会指向官方服务器（更正第三轮的判断）**：`packages/core/src/plugin/skill.ts` 无条件注册两个内置技能。"OpenCode" 技能的说明是"凡关于 OpenCode 自身的问题都用它"，内容要求 agent 在回答之前先访问 `https://opencode.ai/docs/`；"Report" 技能的内容是先读官网文档，再用 `gh` 命令在上游公开仓库 anomalyco/opencode 里查找并发布问题，同时附带版本、系统、插件列表和日志目录。这两条路径从第一版私有化起就存在，不是本轮新增的。核对技能类引用时要看它是否被 `skill.ts` 这类代码注册，不能只看到它是文档就判定不可达。处理：经用户确认，在 `internal.ts` 里去掉了 `SkillPlugin` 的导入和注册，并在原位置留了一行注释说明原因（提交 c842a200b2）；`skill.ts` 模块、技能文档和它的测试文件都保持不动，这样上游以后修改技能文档时不会产生冲突。验证办法有两个：一是在新构建的 exe 里搜索技能描述和路径文字，结果应为 0 处（取消注册前的 exe 里 Report 技能描述有 2 处）；二是实际运行，让 agent 报告当前可用的技能，结果里不应有 OpenCode 和 Report。
 7. **官方域名引用的前后对比方法**：分别在旧 tag 和新 tag 上执行 `git grep -n -F "opencode.ai" <tag> -- <运行时目录>`，去掉行号后比较两个集合。本轮运行时目录下的引用从 89 处变为 91 处，差异全部来自上游调整写法（第三方平台的归因请求头合并进了 `attribution.ts`，推理接口定义文件重新排版），没有新增联网路径。上游还删除了推送中转地址（`push/list.ts` 里的 `notify.dev.opencode.ai` 和一个 workers.dev 地址）。另外把运行时目录里出现的全部主机名做成两个集合对比，本轮只新增了 Google AI 套餐的 OAuth 地址（不配置这个提供方就不会访问）和 standardschema.dev 文档链接。
 8. **代码规范检查的警告**：本轮 `bun run check` 结果是 403 条警告、0 条错误，403 条全部在上游自己的文件里（网页界面、浏览器插件等目录），没有一条在私有化改动的文件里。判断时以汇总行为准（`Found N warnings and M errors`），不要只凭输出里出现 `error` 字样下结论。
+9. **推送前多了一项 `lint:changed` 检查，必须指定基准点才能通过**：上游在 v2.4.5 给推送前钩子（`.husky/pre-push`）加了一步 `bun run lint:changed --committed`，它对"本分支改动过的界面类源码文件"运行代码规范检查，警告也算问题。脚本（`script/lint-changed.ts`）默认用本地保存的 `upstream/dev` 和当前分支求共同祖先作为基准，而本仓库不同步 `upstream/dev`，共同祖先停在 2026-08-23，结果上游这几百个文件里的原有警告全被算成本分支的问题（本轮报 374 个问题、79 个文件），推送被拦下。处理办法是用脚本自带的 `LINT_BASE` 环境变量把基准指定为当前基线 tag，检查照常运行，只检查我们相对基线改动过的文件：
+   ```bash
+   LINT_BASE=v2.4.5 git push --force-with-lease=my-opencode-v2:<远端旧提交> origin my-opencode-v2
+   ```
+   本轮以 v2.4.5 为基准时，私有化改动在界面类目录里没有任何 TypeScript 源码文件，检查直接通过。不要用 `--no-verify` 跳过钩子。
 
 ## 2026-12-02 升级到 v2.4.3 的新增经验（第七轮，391 提交跨 minor）
 

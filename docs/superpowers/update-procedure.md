@@ -10,8 +10,8 @@ v1（1.18.x 架构）的升级流程在 `../../opencode/docs/superpowers/update-
 |---|---|
 | 仓库 | `F:\Git\my-open-code\opencode-v2`，分支 `my-opencode-v2` |
 | remote | `origin` = feng4278853/opencode（fork）、`upstream` = anomalyco/opencode |
-| 基线 | **v2.4.5**（上游 tag `v2.4.5`，commit `891bb1ba`，于 2026-12-07 完成第八次 rebase 升级，436 个上游提交；此前 2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
-| 私有化提交（34 个，见 `git log --oneline v2.4.5..HEAD`） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化 ⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复（app/custom-elements.d.ts 原为 symlink，Windows checkout 成纯文本致 typecheck 崩，改为等价 reference 指令；上游在 2026-11-27 的提交 c02e6ecc1a 里自己改成了普通文件，这条私有化改动已在 2026-12-07 删除、改用上游文件，见 ⑳）⑱ 删除上游新增的依赖已删插件的测试×2（provider-opencode-artifacts/watches）⑲ 取消注册内置的 OpenCode 和 Report 技能（它们会让 agent 访问 opencode.ai 文档、向上游仓库发问题）⑳ 删除已被上游修复取代的 custom-elements.d.ts 私有化改动。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
+| 基线 | **v2.5.1**（上游 tag `v2.5.1`，commit `d98c6c18`，于 2026-12-14 完成第九次 rebase 升级，389 个上游提交；此前 2026-12-07 到 v2.4.5、2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
+| 私有化提交（35 个，见 `git log --oneline v2.5.1..HEAD`） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化 ⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复（app/custom-elements.d.ts 原为 symlink，Windows checkout 成纯文本致 typecheck 崩，改为等价 reference 指令；上游在 2026-11-27 的提交 c02e6ecc1a 里自己改成了普通文件，这条私有化改动已在 2026-12-07 删除、改用上游文件，见 ⑳）⑱ 删除上游新增的依赖已删插件的测试×2（provider-opencode-artifacts/watches）⑲ 取消注册内置的 OpenCode 和 Report 技能（它们会让 agent 访问 opencode.ai 文档、向上游仓库发问题）⑳ 删除已被上游修复取代的 custom-elements.d.ts 私有化改动 ㉑ 升级文档基点（v2.5.1）。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
 | runtime | **bun 1.4.4**（v2.3.2 packageManager 锁定 bun@1.4.4；typecheck 用 `bun check --no-script -b`，勿降级） |
 
 ## ⚠️ 官方 v2 的版本渠道（2026-10-11 查证，升级前先复核）
@@ -209,6 +209,15 @@ rtk git grep -nE "models\.opencode\.ai|https?://console\.opencode\.ai" -- packag
 - 入口：`mycode-v2.bat`（勿直接跑 exe——模型禁拉、段错误重试、stderr 捕获都在 wrapper 里）
 - 点击弹窗聚焦依赖 `mycode://` 协议 + `~/.cache/mycode/notify/` 产物——首次弹窗自动生成/注册，无需配置
 - **共享目录说明**：v1（源码模式，DB=`mycode-local.db`）与 v2（exe，DB=`mycode.db`）共用 `~/.config|local|cache/mycode` 但数据库天然错开；**不要**让两边交换运行模式（v2 别用源码跑、v1 别编译成 latest channel），否则 DB 迁移可能互相污染
+
+## 2026-12-14 升级到 v2.5.1 的新增经验（第九轮，389 提交跨 minor）
+
+1. **中间版本 tag（v2.4.6、v2.5.0）的发布提交不在主干上，碰到它的历史会触发巨量 lazy fetch**：官方的 `release: vX.Y.Z` 提交挂在主干某个提交旁边（父提交在主干上，发布提交本身不在 v2.5.1 的历史里）。任何 `rev-list`/`diff` 碰到 v2.4.6/v2.5.0 自身的历史，git 都会自动去拉它们独占的约 23 万个提交和目录记录，实测约 30 KB/s，半小时以上且对升级无用。判断"升到最新版会不会漏掉中间版本的修复"，不走本地 git：用 GitHub API 查发布提交的父提交（`/repos/<owner>/<repo>/commits/<sha>` 取 `parents`），再确认父提交在目标 tag 的历史里（本地 `git rev-list <tag>` 后 grep 父提交 hash）。本轮实测 v2.5.0 和 v2.4.6 的父提交都在 v2.5.1 历史里，直接升 v2.5.1 无遗漏。另外 12-08 已发现 v2.4.4 同样是线外发布提交——这是官方的固定发布模式，每轮都会遇到。
+2. **本轮 5 处冲突的解法**：`models-dev.ts`——上游把 `Cache` 定义改成多行并移出冲突区，我方旧的单行 `Cache` 行直接丢弃，冲突区只保留 `const defaultSource = "https://models.dev"`；`notifications.ts`——上游在免打扰名单新增 `provider.go-access`，取上游新列表 + 我方 `⚠️` 前缀文案；`app.tsx`——上游在 PluginProvider 外新包一层 MediaProvider，取上游结构 + 我方 `App` 的 `pair` 参数（username: "mycode"）；两个已删测试（provider-opencode / provider-opencode-artifacts）上游又改，modify/delete 一律重删。`provider.ts`、`internal.ts`、`git.ts` 本轮全部自动合并。
+3. **"采用上游 custom-elements.d.ts"那条提交不是空提交，rebase 后仍然需要**：私有化第 ① 个提交在重放时会把该文件恢复成"只有 reference 指令、没有 `export {}`"的旧写法，⑳ 号提交随后把它补齐到与上游一致。两步是配对的，逐个提交重放时都保留。核对该文件升级后与上游零 diff。
+4. **`internal.ts` 的 `guarded` 集合**：上游 v2.5.1 把它写成 `new Set([OpencodePlugin.id, ConfigPolicyPlugin.Plugin.id])`，我方删除 OpencodePlugin 后自动合并为 `new Set([ConfigPolicyPlugin.Plugin.id])`，无需手工处理。
+5. **依赖与检查**：本轮 bun.lock 仅 95 行增量，`bun install --frozen-lockfile` 6 秒完成；完整检查的任务数从 37 涨到 40（上游新增 3 个包的 typecheck），402 条警告全部在上游文件。ripgrep 版本未变（16.0.0），构建缓存继续有效，构建 22 秒。
+6. **运行时验证被模型账户余额挡住（与升级无关）**：`mycode-v2.bat run` 的请求正常到达模型服务并收到 `Insufficient Balance`（带 request_id，wrapper 的 stderr.log 有记录），agent 无回复。网络证据齐备：运行期间对外连接仅 open.bigmodel.cn 与 UMS 网关出口（腾讯云段 119.96.x，用户确认为本地 UMS 配置的出口，不用考虑），本机内部连接若干；系统 DNS 缓存中 opencode/opncd 相关解析为 0；无残留进程。下次升级前先确认模型账户有余额，否则第九步的"GLM 实际调用成功"无法闭环。
 
 ## 2026-12-07 升级到 v2.4.5 的新增经验（第八轮，436 提交）
 

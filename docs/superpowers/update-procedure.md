@@ -10,8 +10,8 @@ v1（1.18.x 架构）的升级流程在 `../../opencode/docs/superpowers/update-
 |---|---|
 | 仓库 | `F:\Git\my-open-code\opencode-v2`，分支 `my-opencode-v2` |
 | remote | `origin` = feng4278853/opencode（fork）、`upstream` = anomalyco/opencode |
-| 基线 | **v2.5.1**（上游 tag `v2.5.1`，commit `d98c6c18`，于 2026-12-14 完成第九次 rebase 升级，389 个上游提交；此前 2026-12-07 到 v2.4.5、2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
-| 私有化提交（35 个，见 `git log --oneline v2.5.1..HEAD`） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化 ⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复（app/custom-elements.d.ts 原为 symlink，Windows checkout 成纯文本致 typecheck 崩，改为等价 reference 指令；上游在 2026-11-27 的提交 c02e6ecc1a 里自己改成了普通文件，这条私有化改动已在 2026-12-07 删除、改用上游文件，见 ⑳）⑱ 删除上游新增的依赖已删插件的测试×2（provider-opencode-artifacts/watches）⑲ 取消注册内置的 OpenCode 和 Report 技能（它们会让 agent 访问 opencode.ai 文档、向上游仓库发问题）⑳ 删除已被上游修复取代的 custom-elements.d.ts 私有化改动 ㉑ 升级文档基点（v2.5.1）。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
+| 基线 | **v2.6.3**（上游 tag `v2.6.3`，commit `af61279c`，于 2026-12-19 完成第十次 rebase 升级，6062 个上游提交；此前 2026-12-14 到 v2.5.1、2026-12-07 到 v2.4.5、2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
+| 私有化提交（33 个，见 `git log --oneline v2.6.3..HEAD`；第十轮起私有化改动文件为 61 个） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化（⑩ 标题与 ⑨ 的大部分文件已随上游删除旧网页版而丢弃，⑨ 仅剩一个落在改名目录里的 art-512.png）⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复及其后续两条（⑳⑳'）——上游已在 v2.6.3 重构中删除 packages/app/src/custom-elements.d.ts，这三条提交全部变空丢弃 ⑱ 删除上游新增的依赖已删插件的测试×2 ⑲ 取消注册内置的 OpenCode 和 Report 技能 ㉑㉒㉓ 升级文档基点×2 + logo 导入修正。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
 | runtime | **bun 1.4.4**（v2.3.2 packageManager 锁定 bun@1.4.4；typecheck 用 `bun check --no-script -b`，勿降级） |
 
 ## ⚠️ 官方 v2 的版本渠道（2026-10-11 查证，升级前先复核）
@@ -209,6 +209,16 @@ rtk git grep -nE "models\.opencode\.ai|https?://console\.opencode\.ai" -- packag
 - 入口：`mycode-v2.bat`（勿直接跑 exe——模型禁拉、段错误重试、stderr 捕获都在 wrapper 里）
 - 点击弹窗聚焦依赖 `mycode://` 协议 + `~/.cache/mycode/notify/` 产物——首次弹窗自动生成/注册，无需配置
 - **共享目录说明**：v1（源码模式，DB=`mycode-local.db`）与 v2（exe，DB=`mycode.db`）共用 `~/.config|local|cache/mycode` 但数据库天然错开；**不要**让两边交换运行模式（v2 别用源码跑、v1 别编译成 latest channel），否则 DB 迁移可能互相污染
+
+## 2026-12-19 升级到 v2.6.3 的新增经验（第十轮，6062 提交跨 minor，规模最大的一轮）
+
+1. **大版本重构：上游删掉了 SolidJS 网页版和 Electron 图标目录**（提交 29e0256eb0"clean up Electron/SolidJS packages, wire Rune Web"）。我方 10 个品牌化文件（网页入口、PWA 清单、favicon、桌面 dev 图标）被上游删除，相关私有化提交按"跟随上游删除"处理：网页标题提交变空丢弃；PWA/图标提交只剩一个落在上游改名目录（packages/desktop/apps/desktop/assets/icon-dev/）里的 art-512.png（终端版不使用，暂保留）；custom-elements.d.ts 被上游整个删除，⑰⑳ 系的三条私有化提交全部变空丢弃。私有化改动文件从 71 个减为 61 个，提交从 35 个减为 31 个（+2 条本轮新增）。后续轮次遇到"改动的文件在上游已不存在"，一律 rm 跟随上游。
+2. **中间版本核查沿用第九轮的 GitHub API 父提交法**：v2.6.0、v2.6.1 的父提交都在 v2.6.3 历史里；v2.6.2 没有发布标签。规律确认：官方每个版本的 release 提交都挂在主干外，本地 git 碰它们的完整历史会触发巨量 lazy fetch。
+3. **本批下载走了新线路**：dev-sidecar 在监听但拒绝转发（对 CONNECT 瞬间拒绝），改用用户提供的镜像前缀 `gh.qfmc0721.cc.cd` 直连（不走本机代理），`-c http.proxy= -c remote.upstream.url=https://gh.qfmc0721.cc.cd/https://github.com/anomalyco/opencode`，约 9 个/秒（慢于 dev-sidecar 最好的 25-33 个/秒，但稳定零失败）。**镜像前缀直连可作为 dev-sidecar 不可用时的常规备选**。线路优先级实测记录：dev-sidecar 转发 > 镜像直连 > 直连 github.com（本轮直连也能通，HTTP 200 但 10 秒才建连，未采用）。
+4. **lint 链上游又重组了**：v2.6.3 的 lint = `oxlint && ast-grep dialog-size && bun script/check-greys.ts && bun run --cwd packages/core script/provider-packages.ts --check`（去掉了 gui-plugins sgconfig 和 sdk-docs）。我方裁剪 = 上游新链去掉 check-greys 一段。provider-packages 校验是上游新增的，保留并通过。
+5. **bun check 现在把未使用的导入当错误（TS6133）**：logo.tsx 冲突合并时保留了 `type JSX` 导入，但合并后的函数体不再有返回类型标注，全量检查才报出来。教训：**导入区冲突合并后，对照函数体实际用到的符号逐个清点**，多余导入直接删；本轮已作为小提交修正（fix(tui): drop unused JSX import）。
+6. **检查中断失败的两类判别（再次验证）**：`data-app#typecheck` 退出码 116 且**零输出** = EDR 偶发注入崩溃，单独重跑立即通过；`tui#typecheck` 退出码 1 且**带文件行号的 TS 错误** = 真问题。先看有无诊断输出再决定重跑还是修代码。上游的 oxlint 警告从 402 条降到 68 条（上游自己清理了），完整检查任务数从 40 涨到 35→35（data/merman/latex 等新包纳入，总数按上游为准）。
+7. **运行时验证再次被环境挡住，后用 GLM 闭环**：默认模型这次解析到 UMS 网关的 DeepSeek（`http://127.0.0.1:8787/v1`），ECONNREFUSED（本地网关未运行，重试 11 次放弃，wrapper stderr.log 有记录）。后经用户指定改用 `--model "GLM-Plan/GLM-5.3-Flash"` 验证成功：两次运行均返回 `OK-UPGRADE`（4 秒/3 秒），其中一次在 DNS 缓存清空后进行，全程仅解析和连接 open.bigmodel.cn，opencode/opncd 域名解析 0 条。经验：**默认模型可能是 UMS 网关的 DeepSeek，网关没开时验证会卡在连接拒绝；验证前先看 `mycode models` 里有哪些可用提供方，用 `--model` 显式指定确定可用的那个**。模型列表是本地目录，列出动作本身不联网。
 
 ## 2026-12-14 升级到 v2.5.1 的新增经验（第九轮，389 提交跨 minor）
 

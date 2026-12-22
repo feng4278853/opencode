@@ -10,8 +10,8 @@ v1（1.18.x 架构）的升级流程在 `../../opencode/docs/superpowers/update-
 |---|---|
 | 仓库 | `F:\Git\my-open-code\opencode-v2`，分支 `my-opencode-v2` |
 | remote | `origin` = feng4278853/opencode（fork）、`upstream` = anomalyco/opencode |
-| 基线 | **v2.6.3**（上游 tag `v2.6.3`，commit `af61279c`，于 2026-12-19 完成第十次 rebase 升级，6062 个上游提交；此前 2026-12-14 到 v2.5.1、2026-12-07 到 v2.4.5、2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
-| 私有化提交（33 个，见 `git log --oneline v2.6.3..HEAD`；第十轮起私有化改动文件为 61 个） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化（⑩ 标题与 ⑨ 的大部分文件已随上游删除旧网页版而丢弃，⑨ 仅剩一个落在改名目录里的 art-512.png）⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复及其后续两条（⑳⑳'）——上游已在 v2.6.3 重构中删除 packages/app/src/custom-elements.d.ts，这三条提交全部变空丢弃 ⑱ 删除上游新增的依赖已删插件的测试×2 ⑲ 取消注册内置的 OpenCode 和 Report 技能 ㉑㉒㉓ 升级文档基点×2 + logo 导入修正。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
+| 基线 | **v2.6.7**（上游 tag `v2.6.7`，commit `e78283a2`，于 2026-12-22 完成第十一次 rebase 升级，1487 个上游提交；此前 2026-12-19 到 v2.6.3、2026-12-14 到 v2.5.1、2026-12-07 到 v2.4.5、2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
+| 私有化提交（34 个，见 `git log --oneline v2.6.7..HEAD`；私有化改动文件 61 个） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化（⑩ 标题与 ⑨ 的大部分文件已随上游删除旧网页版而丢弃，⑨ 仅剩一个落在改名目录里的 art-512.png）⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复及其后续两条（⑳⑳'）——上游已在 v2.6.3 重构中删除 packages/app/src/custom-elements.d.ts，这三条提交全部变空丢弃 ⑱ 删除上游新增的依赖已删插件的测试×2 ⑲ 取消注册内置的 OpenCode 和 Report 技能 ㉑㉒㉓ 升级文档基点×2 + logo 导入修正。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
 | runtime | **bun 1.4.4**（v2.3.2 packageManager 锁定 bun@1.4.4；typecheck 用 `bun check --no-script -b`，勿降级） |
 
 ## ⚠️ 官方 v2 的版本渠道（2026-10-11 查证，升级前先复核）
@@ -209,6 +209,14 @@ rtk git grep -nE "models\.opencode\.ai|https?://console\.opencode\.ai" -- packag
 - 入口：`mycode-v2.bat`（勿直接跑 exe——模型禁拉、段错误重试、stderr 捕获都在 wrapper 里）
 - 点击弹窗聚焦依赖 `mycode://` 协议 + `~/.cache/mycode/notify/` 产物——首次弹窗自动生成/注册，无需配置
 - **共享目录说明**：v1（源码模式，DB=`mycode-local.db`）与 v2（exe，DB=`mycode.db`）共用 `~/.config|local|cache/mycode` 但数据库天然错开；**不要**让两边交换运行模式（v2 别用源码跑、v1 别编译成 latest channel），否则 DB 迁移可能互相污染
+
+## 2026-12-22 升级到 v2.6.7 的新增经验（第十一轮，1487 提交，其中性能优化 794）
+
+1. **大重构后的下一轮冲突面极小**：上一轮重构删掉了旧网页版后，本轮只有 6 个重叠文件，实际仅 **2 处冲突**、零提交丢弃。61 个私有化文件清单完全一致，60 个逐字一致（唯一不同的 `package.json` 是上游 lint 新增了 `packages/ai` 提供方校验，保留校验、继续去 check-greys）。另外 `updater.ts` 本轮上游未动，更新禁用守卫自动保留。
+2. **两处冲突的具体解法**：`internal.ts` 导入区——上游新增的 `ClaudeWebSearch` 导入紧挨被我们删掉的 `OpencodePlugin` 导入，合并结果是只保留 `ClaudeWebSearch` 一行。`package.json` lint——上游 lint 新增 `bun run --cwd packages/ai script/providers.ts --check`，合并保留两个提供方校验（ai + core），只去掉 `bun script/check-greys.ts`。
+3. **下载线路再次轮换**：ghproxy.icu 镜像站 `ls-remote` 失败（退出码 128）；dev-sidecar 代理工作正常，批量方式约 30 个/秒，9798 个对象 8 分钟下完零失败。经验固化：**先测 dev-sidecar 代理直连（最快），不通时退到用户提供的镜像前缀 `gh.qfmc0721.cc.cd` 直连（约 9 个/秒）**；`fetch-batch` 脚本里的 `-c remote.upstream.url=...` 和 `-c http.proxy=` 两个参数就是切换开关。推送备份标签也要带 `LINT_BASE=<旧基线>`（带保护强推同理用新基线）。
+4. **模型运行时验证直接用 `--model` 指定 GLM，最省事**：默认模型可能指向未运行的 UMS 网关，改用 `mycode run --model "GLM-Plan/GLM-5.3-Flash" "..."`（包在 `mycode-v2.bat` 里调用）后 11 秒返回 `OK-UPGRADE`。清 DNS 缓存后采样连接，外部连接仅 `open.bigmodel.cn` 的 IP。运行时残留后台服务进程属正常行为，不是泄漏。
+5. **定时进度播报的稳妥做法**：下载在后台跑（输出到 progress.log 和 .done 分块文件），用每分钟一次的定时任务读这些文件播报（用户要求多少间隔就设多少），**下载完成由主任务直接删除定时任务**（比等它自停更干净，避免多播报一次）。前台的 `sleep` 超过 25 秒会被工具拦截，不要在前台等待。
 
 ## 2026-12-19 升级到 v2.6.3 的新增经验（第十轮，6062 提交跨 minor，规模最大的一轮）
 

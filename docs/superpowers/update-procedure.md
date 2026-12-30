@@ -10,8 +10,8 @@ v1（1.18.x 架构）的升级流程在 `../../opencode/docs/superpowers/update-
 |---|---|
 | 仓库 | `F:\Git\my-open-code\opencode-v2`，分支 `my-opencode-v2` |
 | remote | `origin` = feng4278853/opencode（fork）、`upstream` = anomalyco/opencode |
-| 基线 | **v2.6.7**（上游 tag `v2.6.7`，commit `e78283a2`，于 2026-12-22 完成第十一次 rebase 升级，1487 个上游提交；此前 2026-12-19 到 v2.6.3、2026-12-14 到 v2.5.1、2026-12-07 到 v2.4.5、2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
-| 私有化提交（34 个，见 `git log --oneline v2.6.7..HEAD`；私有化改动文件 61 个） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化（⑩ 标题与 ⑨ 的大部分文件已随上游删除旧网页版而丢弃，⑨ 仅剩一个落在改名目录里的 art-512.png）⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复及其后续两条（⑳⑳'）——上游已在 v2.6.3 重构中删除 packages/app/src/custom-elements.d.ts，这三条提交全部变空丢弃 ⑱ 删除上游新增的依赖已删插件的测试×2 ⑲ 取消注册内置的 OpenCode 和 Report 技能 ㉑㉒㉓ 升级文档基点×2 + logo 导入修正。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
+| 基线 | **v2.7.0**（上游 tag `v2.7.0`，commit `0bca64a0`，于 2026-12-30 完成第十二次 rebase 升级，692 个上游提交；此前 2026-12-22 到 v2.6.7、2026-12-19 到 v2.6.3、2026-12-14 到 v2.5.1、2026-12-07 到 v2.4.5、2026-12-02 到 v2.4.3、2026-11-24 到 v2.4.1、2026-11-18 到 v2.3.2、2026-11-16 到 v2.3.0、2026-11-02 到 v2.2.5、2026-10-30 到 v2.2.2、2026-10-25 到 v2.0.26） |
+| 私有化提交（35 个，见 `git log --oneline v2.7.0..HEAD`；私有化改动文件 61 个） | ① 主体改造（改名/云摘除/更新禁用）② 构建验证+wrapper ③ sparkline+弹窗移植 ④⑤⑥ TUI 品牌化+渲染修复+wordmark ⑦⑧ 升级文档+pre-push 裁剪 ⑨⑩⑪ PWA/图标/标题品牌化（⑩ 标题与 ⑨ 的大部分文件已随上游删除旧网页版而丢弃，⑨ 仅剩一个落在改名目录里的 art-512.png）⑫ bun.exe gitignore ⑬⑭ 文档基点×2 ⑮ experimental.todo 文档 ⑯ check-greys 裁剪 ⑰ Windows symlink 修复及其后续两条（⑳⑳'）——上游已在 v2.6.3 重构中删除 packages/app/src/custom-elements.d.ts，这三条提交全部变空丢弃 ⑱ 删除上游新增的依赖已删插件的测试×2 ⑲ 取消注册内置的 OpenCode 和 Report 技能 ㉑㉒㉓ 升级文档基点×2 + logo 导入修正。注：升级流程中若某私有化提交在目标版本上变空会被自动 drop（内容已在 delta 中核验，无损失） |
 | runtime | **bun 1.4.4**（v2.3.2 packageManager 锁定 bun@1.4.4；typecheck 用 `bun check --no-script -b`，勿降级） |
 
 ## ⚠️ 官方 v2 的版本渠道（2026-10-11 查证，升级前先复核）
@@ -209,6 +209,14 @@ rtk git grep -nE "models\.opencode\.ai|https?://console\.opencode\.ai" -- packag
 - 入口：`mycode-v2.bat`（勿直接跑 exe——模型禁拉、段错误重试、stderr 捕获都在 wrapper 里）
 - 点击弹窗聚焦依赖 `mycode://` 协议 + `~/.cache/mycode/notify/` 产物——首次弹窗自动生成/注册，无需配置
 - **共享目录说明**：v1（源码模式，DB=`mycode-local.db`）与 v2（exe，DB=`mycode.db`）共用 `~/.config|local|cache/mycode` 但数据库天然错开；**不要**让两边交换运行模式（v2 别用源码跑、v1 别编译成 latest channel），否则 DB 迁移可能互相污染
+
+## 2026-12-30 升级到 v2.7.0 的新增经验（第十二轮，692 提交）
+
+1. **平稳的一轮**：34 个私有化提交全部保留、零丢弃；3 处冲突——云服务插件文件和它的测试文件上游又改，modify/delete 照旧 rm；另外就是 `theme.tsx`（见第 2 条）。61 个私有化文件清单完全一致，58 个逐字一致，2 个差异是两个已删文件上游加了内容，唯一非删除类的内容差异是 `theme.tsx`（按主题合并逻辑处理）。
+2. **`theme.tsx` 合并要点（上游改成按实例建 store）**：上游把主题状态改成在每个 `ThemeProvider` 内部 `const [store, setStore] = createStore<State>({...})`，不再用模块级 store + `setStore(produce(...))`。解法是保留上游新结构，只把默认主题 `active: config.theme?.name || "mycode"`，删掉我们旧的模块级 store 残留块。**注意 `theme.tsx` 里的 `"opencode"` 字样不都是默认主题**：还有上游主题资产键名和 `"opencode2"` 别名映射（如 `name || "opencode"`、`name === "opencode2" ? ...`）。判断标准：与升级前 HEAD 里的残留位置对照，升级前就该保留的不要动。
+3. **`updater.ts` 上游本轮改动自动合并且守卫保住**：上游改了安装方式检测（识别 `opencode-server` 二进制、多个 curl 路径），我们的改动在 `release()` 开头，位置不重叠，自动合并后守卫仍在（清单 19/19）。运行时网络验证也能佐证（opencode 域解析 0）。
+4. **推理接口定义的新端点照旧判不可达**：上游在 `packages/ai/src/providers/opencode.ts` 增加/调整了推理端点写法（Meta Video、minimax、openrouter 经 opencode.ai 转发）。与第四、六轮一致：`opencode` 提供方的注册入口在被我们删除的云插件里，这些 baseURL 属于定义数据，选用该提供方才会连，正常配置下不可达。
+5. **PowerShell 的 `Clear-DnsClientCache` 在本机可能崩（不必清缓存）**：本轮执行 `powershell -Command "Clear-DnsClientCache"` 时，PowerShell 在 `WTGetSignatureInfo`（签名校验）函数里抛 AccessViolation（退出码 139），导致后面的验证脚本根本没运行。排查 DNS 时**不需要清缓存**：直接对比运行前后 `Get-DnsClientCache` 中 opencode/opncd 的记录，同时采样 `Get-NetTCPConnection` 的全部外部连接（本次前后 DNS 均为 0，外部连接只有 bigmodel 两个 IP）。不要给含清缓存步骤的验证脚本加这条命令。
 
 ## 2026-12-22 升级到 v2.6.7 的新增经验（第十一轮，1487 提交，其中性能优化 794）
 
